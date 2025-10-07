@@ -1,0 +1,17 @@
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/dataflow-pubsub-windowing:latest', '.']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'us-central1-docker.pkg.dev/$PROJECT_ID/dataflow-images/dataflow-pubsub-windowing:latest']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        gcloud dataflow flex-template run "job-posting-ingestion-$(date +%Y%m%d-%H%M%S)" \
+          --template-file-gcs-location=gs://$PROJECT_ID/templates/dataflow-pubsub-windowing \
+          --region=us-central1 \
+          --parameters inputTopic=projects/$PROJECT_ID/topics/job_postings,outputTable=$PROJECT_ID:dataset.raw_job_posting
